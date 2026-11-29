@@ -18,7 +18,7 @@ flowchart LR
     T["tools/check_problems.mjs<br/>문제 데이터 검사"]
     Q["pipeline/<br/>질문 자동 정리 · 승인"]
   end
-  subgraph GH["GitHub (공개 저장소 · Pages)"]
+  subgraph GH["GitHub (공개 저장소 · 필드워드 배포가 /field-words/game/에 올림)"]
     S["site/<br/>index.html · css · js"]
     D["site/data/problems.json<br/>words.json"]
   end
@@ -148,9 +148,10 @@ field-words-3d-lab/
 
 ### 4-5. 배포
 
-- 저장소를 공개로 바꾼 뒤 GitHub Pages로 `site/`를 내려줍니다. 비용 0원입니다(AC-01, A13). 공개 전환은 공개 점검 보고서를 사용자가 승인한 뒤에만 합니다(ADR-0005).
-- 배포 작업(`.github/workflows/pages.yml`)은 ① 공개 점검 ② 문제 · 실전 읽기 · 파이썬 연습 검사(파이썬 3.12를 설치해 실행) ③ 단위 시험을 차례로 돌리고, 하나라도 실패하면 배포하지 않습니다(AC-88). 필드워드와 같은 GitHub Actions 방식입니다.
-- 공개 전에는 저장소가 비공개라 Pages 배포가 되지 않습니다. 그래서 지금은 손으로 누를 때만 돌게 두고(`workflow_dispatch`), 공개로 바꿀 때 `main`에 올릴 때도 돌게 켭니다.
+- 공개 주소는 필드워드 아래 `https://githubleejungah.github.io/field-words/game/` 하나입니다(ADR-0009). 비용 0원입니다(AC-01, A13). 저장소는 2026-11-25에 공개 점검 보고서 승인 뒤 공개로 바꿨습니다(ADR-0005).
+- 배포는 **필드워드 배포 작업**이 합니다(필드워드 ADR-0006). 필드워드 `main`에 올릴 때 · 매일 한국 06:00 · 손으로 실행할 때 이 저장소 `main` 최신을 받아 ① 공개 점검 ② 문제 · 실전 읽기 · 파이썬 연습 검사 ③ 단위 시험 ④ 문법 검사를 돌리고, 하나라도 실패하면 배포하지 않습니다(AC-88). 통과하면 `site/`를 `/game/` 자리에 넣어 함께 올립니다.
+- 이 저장소에서 할 일은 검사를 통과시킨 뒤 `main`에 올리기까지입니다. 올린 변경은 다음 06:00 배포에 들어갑니다. 급하면 사용자가 필드워드 Actions에서 손으로 실행합니다.
+- 이 저장소 자체의 Pages(`/field-words-3d-lab/`)는 2026-11-26에 껐습니다(필드워드 AC-109). 그래서 이 저장소의 `.github/workflows/pages.yml`은 점검까지는 돌지만 배포 단계에서 실패합니다(2026-11-29 관찰).
 
 ## 5. 호출 흐름
 

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { placementProblems, placementResult, prereqMet, dailyPlan, reviewItem, interleave } from '../site/js/plan.js';
+import { placementProblems, placementResult, prereqMet, dailyPlan, reviewItem, interleave, DAILY_GOAL, MIN_GOAL } from '../site/js/plan.js';
 import { STAGE } from '../site/js/review.js';
 
 const DAY = '2026-11-23';
@@ -48,37 +48,60 @@ test('배치 시험에서 맞힌 등급의 선행 문제는 푼 것으로 본다
 
 test('새 문제는 시작 등급부터 낮은 등급 순, 시작 등급 아래는 그 뒤에 (AC-37)', () => {
   const p = [P('d', 4), P('a', 1), P('c', 3), P('b', 2)];
-  assert.deepEqual(dailyPlan({ problems: p, records: {}, day: DAY }).queue.map((x) => x.id), ['a', 'b', 'c', 'd']);
+  // 순서만 보는 시험이라 네 문제가 다 들어가게 목표 10단계를 직접 준다
+  assert.deepEqual(dailyPlan({ problems: p, records: {}, day: DAY, goal: 10 }).queue.map((x) => x.id), ['a', 'b', 'c', 'd']);
   const placement = { start_level: 3, passed_levels: [1, 2] };
-  assert.deepEqual(dailyPlan({ problems: p, records: {}, day: DAY, placement }).queue.map((x) => x.id), ['c', 'd', 'a', 'b']);
+  assert.deepEqual(dailyPlan({ problems: p, records: {}, day: DAY, placement, goal: 10 }).queue.map((x) => x.id), ['c', 'd', 'a', 'b']);
 });
 
-test('하루 목표 10단계: 복습이 없으면 새 문제로 채운다 (AC-33)', () => {
+test('하루 목표 5단계 · 최소 2단계: 복습이 없으면 새 문제로 채운다 (AC-33, Q52)', () => {
+  assert.equal(DAILY_GOAL, 5);
+  assert.equal(MIN_GOAL, 2);
   const p = Array.from({ length: 8 }, (_, i) => P(`n${i}`, 1));
   const plan = dailyPlan({ problems: p, records: {}, day: DAY });
-  assert.equal(steps(plan.queue), 10);
-  assert.equal(plan.queue.length, 5);
+  assert.equal(steps(plan.queue), 6);   // 새 문제는 2단계: 2개(4단계)로는 못 채워 1개를 더 넣는다(AC-35a)
+  assert.equal(plan.queue.length, 3);
 });
 
-test('복습이 많아도 새 문제 몫 30%(3단계 → ①+② 1개)를 남긴다 (AC-34)', () => {
-  const p = [...Array.from({ length: 15 }, (_, i) => P(`r${i}`, 1)), P('n', 1)];
-  const records = Object.fromEntries(Array.from({ length: 15 }, (_, i) => [`r${i}`, due()]));
+test('못 채우는 날은 새 문제 1개를 더 넣어 넘겨 채우고, 넘긴 뒤엔 더 넣지 않는다 (AC-35a, Q53)', () => {
+  const p = Array.from({ length: 8 }, (_, i) => P(`n${i}`, 1));
+  // 복습 1개(1단계) + 새 문제 2개(4단계) = 5단계: 딱 맞으면 더 넣지 않는다
+  const one = { r: due() };
+  const fit = dailyPlan({ problems: [P('r', 1), ...p], records: one, day: DAY });
+  assert.equal(steps(fit.queue), 5);
+  // 새 문제 3개(6단계)를 다 푼 뒤 다시 계산하면 남은 자리가 0이라 할 일이 없다(끝 조건)
+  const after = dailyPlan({ problems: p, records: {}, day: DAY, today: { steps_done: 6, new_steps_done: 6, seen: ['n0', 'n1', 'n2'] } });
+  assert.equal(after.queue.length, 0);
+  // 4단계에서 멈춘 상태(남은 1단계)로 다시 계산해도 새 문제 1개만 더 넣는다
+  const left1 = dailyPlan({ problems: p, records: {}, day: DAY, today: { steps_done: 4, new_steps_done: 4, seen: ['n0', 'n1'] } });
+  assert.deepEqual(left1.queue.map((x) => x.id), ['n2']);
+  // 밀린 날(복습 11단계)은 새 문제 1개 규칙(AC-35)이 먼저라 더 넣지 않는다
+  const many = Object.fromEntries(Array.from({ length: 11 }, (_, i) => [`r${i}`, due()]));
+  const back = dailyPlan({ problems: [...Array.from({ length: 11 }, (_, i) => P(`r${i}`, 1)), ...p], records: many, day: DAY });
+  assert.equal(back.backlog, true);
+  assert.equal(back.queue.filter((x) => x.kind === 'new').length, 1);
+  assert.ok(steps(back.queue) <= 5);
+});
+
+test('복습이 많아도 새 문제 몫 30%(1.5 → 2단계 → ①+② 1개)를 남긴다 (AC-34)', () => {
+  const p = [...Array.from({ length: 8 }, (_, i) => P(`r${i}`, 1)), P('n', 1)];   // 복습 8단계: 밀림 기준(목표의 2배 = 10단계) 아래
+  const records = Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`r${i}`, due()]));
   const plan = dailyPlan({ problems: p, records, day: DAY });
   assert.equal(plan.backlog, false);
   assert.equal(plan.new_steps, 2);
-  assert.equal(plan.review_steps, 8);
-  assert.equal(steps(plan.queue), 10);
+  assert.equal(plan.review_steps, 3);
+  assert.equal(steps(plan.queue), 5);
 });
 
-test('밀린 복습이 목표의 2배(20단계)를 넘으면 새 문제 1개 (AC-35)', () => {
+test('밀린 복습이 목표의 2배(10단계)를 넘으면 새 문제 1개 (AC-35)', () => {
   const mk = (n) => {
     const p = [...Array.from({ length: n }, (_, i) => P(`r${i}`, 1)), P('n1', 1), P('n2', 1)];
     const records = Object.fromEntries(Array.from({ length: n }, (_, i) => [`r${i}`, due()]));
     return { p, records };
   };
-  const at20 = mk(20);
-  assert.equal(dailyPlan({ problems: at20.p, records: at20.records, day: DAY }).backlog, false);
-  const at21 = mk(21);
+  const at10 = mk(10);
+  assert.equal(dailyPlan({ problems: at10.p, records: at10.records, day: DAY }).backlog, false);
+  const at21 = mk(11);
   const plan = dailyPlan({ problems: at21.p, records: at21.records, day: DAY });
   assert.equal(plan.backlog, true);
   assert.equal(plan.queue.filter((x) => x.kind === 'new').length, 1);
@@ -94,7 +117,7 @@ test('복습 순서: 나중에 다시 → 착각 → 헷갈림 → 모름 → �
     c: due({ status: 'confused' }), m: due({ status: 'shaky', mis: { line: 2, streak: 1, last_day: '2026-11-22' } }),
     later: due({ status: 'known', priority_day: DAY }),
   };
-  const q = dailyPlan({ problems: p, records, day: DAY }).queue.map((x) => x.id);
+  const q = dailyPlan({ problems: p, records, day: DAY, goal: 10 }).queue.map((x) => x.id);   // 순서만 보므로 목표 10단계
   assert.deepEqual(q, ['later', 'm', 'c', 'u', 's', 'k']);
 });
 
@@ -108,10 +131,13 @@ test('복습 판 단계: 첫 복습 ③, 첫 답이 모름이면 ①, 착각이�
 
 test('오늘 이미 본 문제 · 한 단계 수 · 더 하기를 반영한다', () => {
   const p = Array.from({ length: 8 }, (_, i) => P(`n${i}`, 1));
-  const plan = dailyPlan({ problems: p, records: {}, day: DAY, today: { steps_done: 8, new_steps_done: 8, seen: ['n0', 'n1', 'n2', 'n3'] } });
-  assert.equal(steps(plan.queue), 2);
-  assert.ok(!plan.queue.some((x) => ['n0', 'n1', 'n2', 'n3'].includes(x.id)));
-  const more = dailyPlan({ problems: p, records: {}, day: DAY, today: { steps_done: 10, new_steps_done: 10, seen: ['n0', 'n1', 'n2', 'n3', 'n4'] }, extra: 4 });
+  const plan = dailyPlan({ problems: p, records: {}, day: DAY, today: { steps_done: 2, new_steps_done: 2, seen: ['n0'] } });
+  assert.equal(steps(plan.queue), 4);   // 남은 3단계: 새 문제 1개(2단계) + 못 채운 1단계 몫 새 문제 1개(AC-35a)
+  assert.ok(!plan.queue.some((x) => x.id === 'n0'));
+  const plan2 = dailyPlan({ problems: p, records: {}, day: DAY, goal: 10, today: { steps_done: 8, new_steps_done: 8, seen: ['n0', 'n1', 'n2', 'n3'] } });
+  assert.equal(steps(plan2.queue), 2);
+  assert.ok(!plan2.queue.some((x) => ['n0', 'n1', 'n2', 'n3'].includes(x.id)));
+  const more = dailyPlan({ problems: p, records: {}, day: DAY, today: { steps_done: 5, new_steps_done: 4, seen: ['n0', 'n1'] }, extra: 4 });
   assert.equal(steps(more.queue), 4);
 });
 

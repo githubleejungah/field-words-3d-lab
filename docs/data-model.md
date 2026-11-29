@@ -204,7 +204,7 @@ problems.json
 | 2 기본 | 멈추기 · 건너뛰기 (`break-basic`) | `break` · `continue` | `incident` 장애(2) | `break`는 이번 한 번만 건너뛴다 | 만듦(사용자 승인 2026-11-25) |
 | 2 기본 | 둘 중 하나 고르기 (`ternary-basic`) | `조건 ? 가 : 나` | `unit-test` 단위 테스트(2) | 두 쪽이 다 실행된다 | 만듦(사용자 승인 2026-11-25) |
 
-- 남은 8개(40개 → 48개) 주제는 아래 8개가 끝나면 같은 표로 제안한다.
+- 남은 8개(40개 → 48개) 주제는 아래 8개가 끝나면 같은 표로 제안한다(2026-11-25 제안, 아래 "마지막 8개").
 
 **다음 8개** (주제 승인 2026-11-25, 사용자 "네 좋습니다.". 착각과 실제 결과는 Node로 실행해 확인)
 
@@ -218,6 +218,21 @@ problems.json
 | 4 심화 | 예비 경로 (`fallback-basic`) | `await ... .catch(() => 예비())` | `fallback` 폴백(3) → 문제 등급 4 | 예비 경로가 늘 실행된다 · catch 뒤에도 에러가 난다 | 만듦(사용자 승인 2026-11-25) |
 | 4 심화 | 고객사 설정 (`shallow-basic`) | `{ ... }`는 겉 한 겹만 복사(안쪽 객체는 공유) | `multi-tenancy` 멀티테넌시(4) | `{ ... }`면 안쪽까지 다 복사된다 | 만듦(사용자 승인 2026-11-25) |
 | 4 심화 | 옛 코드 읽기 (`var-basic`) | `var` 되풀이 + 나중에 부르는 함수 | `technical-debt` 기술 부채(3) → 문제 등급 4 | 0, 1, 2가 나온다(실제 3, 3, 3) | 만듦(사용자 승인 2026-11-25) |
+
+**마지막 8개** (40개 → 48개, 2026-11-25 제안 · 주제 승인 "이대로 승인". 등급마다 2개. 착각과 실제 결과는 Node로 실행해 확인. 입문 용어는 등급 1 용어 5개를 이미 다 써서 다시 쓴다)
+
+| 등급 | 문제 (`id`) | 다루는 동작 | 필드워드 용어(용어 등급) | 노리는 착각 | 상태 |
+|---|---|---|---|---|---|
+| 1 입문 | 목록 칸 번호 (`index-basic`) | `list[0]` · `list[list.length - 1]` | `api` 애플리케이션 프로그래밍 인터페이스(1) | 첫 칸은 `[1]` · `list[list.length]`가 마지막 칸(실제 `undefined`) | 주제 승인(2026-11-25), 만들기 전 |
+| 1 입문 | 대문자로 바꾸기 (`upper-basic`) | `.toUpperCase()`는 새 글자를 돌려준다 | `saas` 서비스형 소프트웨어(1) | 부르기만 해도 원래 상자가 바뀐다(실제 그대로) | 주제 승인(2026-11-25), 만들기 전 |
+| 2 기본 | 가입 단계 안내 (`switch-basic`) | `switch` · `case` · `break` | `onboarding` 온보딩(2) | 맞는 `case` 하나만 실행된다(`break`가 없으면 아래 `case`도 실행) | 주제 승인(2026-11-25), 만들기 전 |
+| 2 기본 | 차단 목록 찾기 (`indexof-basic`) | `indexOf`는 칸 번호, 없으면 `-1` | `firewall` 방화벽(2) | 찾으면 참 · 못 찾으면 거짓(실제 0번 칸은 거짓, `-1`은 참) | 주제 승인(2026-11-25), 만들기 전 |
+| 3 실무 | 질문 중복 빼기 (`set-basic`) | `new Set(목록)` · `.size` | `evaluation-dataset` 평가 데이터셋(3) | 내용이 같은 객체 두 개도 하나로 합쳐진다(실제 2개) | 주제 승인(2026-11-25), 만들기 전 |
+| 3 실무 | 설정 꺼내기 (`destructure-basic`) | `const { timeout = 3000 } = 설정` | `timeout` 타임아웃(2) → 문제 등급 3 | `null`이어도 기본값이 들어간다(실제 `undefined`일 때만) | 주제 승인(2026-11-25), 만들기 전 |
+| 4 심화 | 문서 조각 처리 (`foreach-async-basic`) | `forEach` 안의 `async` · `await` | `chunking` 청킹(3) → 문제 등급 4 | `forEach`가 조각마다 기다려 준다(실제 "끝" 줄이 먼저) | 주제 승인(2026-11-25), 만들기 전 |
+| 4 심화 | 훅에 함수 넘기기 (`this-basic`) | 객체 함수를 떼어 넘기면 `this`를 잃는다 | `hook` 훅(3) → 문제 등급 4 | 떼어 넘겨도 `this`는 원래 객체(실제 이름을 잃는다) | 주제 승인(2026-11-25), 만들기 전 |
+
+- 새 낱말 후보: `[0]`(칸 번호) · `.toUpperCase()` · `switch` · `case` · `indexOf` · `new Set` · `.size` · `{ a = 기본값 } =`(꺼내기) · `this`.
 
 ### 2-6. 파이썬 연습 목록 (`site/data/python.json`, Q51 승인 2026-11-25)
 
@@ -254,7 +269,7 @@ words.json
 | `cm:v1:log` | `{ "2026-11-22": { answers, misconceptions } }` | 날짜별 답 수 · 착각 수. 주간 착각 비율 계산용(AC-75). 착각 다시 풀기 답은 넣지 않는다 |
 | `cm:v1:placement` | `{ done, skipped, start_level, passed_levels[] }` | 배치 시험 결과(AC-46~47c). `passed_levels`는 실제로 맞힌 등급만 담고, 선행 문제 판단(AC-36a)에 쓴다 |
 | `cm:v1:grade` | `{ level, milestones_shown }` | 지금까지 오른 가장 높은 등급, 지금 등급에서 이미 보여 준 이정표 수. 처음 값은 배치 시험의 시작 등급. 승급하면 새 등급에서 이미 지난 이정표는 보여 준 것으로 친다(배너는 1개, AC-44) |
-| `cm:v1:settings` | `{ daily_goal: 10, min_goal: 3 }` | 하루 목표(AC-33) |
+| `cm:v1:settings` | `{ daily_goal: 5, min_goal: 2 }` | 하루 목표(AC-33, 2026-11-29 Q52) |
 | `cm:v1:validation` | `{ start, history: [ { start, end, week1: { answers, misconceptions }, week4: { answers, misconceptions } } ] }` | 4주 변화 재기(AC-89~94). `start`는 검증 시작일(없으면 키가 없음). `end`는 시작일 + 27일(4주의 마지막 날). "다시 재기" 때 지난 결과를 `history`에 1개 남긴다. 주간 착각 비율은 `cm:v1:log`에서 매번 계산하고 여기에는 끝난 결과만 둔다 |
 | `cm:v1:outbox` | `[ { problem_id, line, question, saved_at, tried } ]` | 못 보낸 질문. `tried`가 1이면 더 보내지 않고 안내만(AC-68) |
 | `cm:v1:tower` | `{ lantern_count, lantern_days[], bells: { "1": n, ... }, caps: { "1": true, ... }, done_at }` | 코드 탑 장식(flows 14-4, AC-44i~44k · 44p · 44t). `lantern_days`는 최근 60일만 남긴다(내 탑은 28일만 보여 줌). `done_at`은 처음 완성한 날, 지우지 않는다 |

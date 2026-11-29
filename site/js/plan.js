@@ -1,11 +1,11 @@
 // 코드 가려 보기 — 오늘 할 일 · 시작 단계 · 선행 문제 · 배치 시험 (화면 없음)
 // 근거: docs/flows.md 1 · 2 · 3장, 수용 기준 AC-14~16 · 23~25 · 28 · 31 · 33~37 · 46~47c.
-// 하루 분량 숫자는 필드워드 site/js/review.js 23 · 25 · 300줄과 같다(관찰). 단위만 "장" 대신 "단계".
+// 30% · 2배는 필드워드 site/js/review.js 25 · 300줄과 같다(관찰). 하루 목표는 단어 공부 뒤에 하므로 5단계로 줄였다(Q52).
 
 import { STAGE, hasAnswered } from './review.js';
 
-export const DAILY_GOAL = 10;        // 하루 목표 10단계, AC-33
-export const MIN_GOAL = 3;           // 최소 목표 3단계, AC-33
+export const DAILY_GOAL = 5;         // 하루 목표 5단계, AC-33 (2026-11-29 Q52, 옛 값 10)
+export const MIN_GOAL = 2;           // 최소 목표 2단계, AC-33 (옛 값 3)
 export const NEW_RATIO = 0.3;        // 목표의 30%는 새 문제 몫, AC-34
 export const BACKLOG_FACTOR = 2;     // 밀린 복습이 목표의 2배를 넘으면 새 문제 1개, AC-35
 export const PLACEMENT_LEVELS = [1, 2, 3, 4]; // 배치 시험: 등급마다 1문제, AC-46
@@ -90,7 +90,7 @@ export function dailyPlan({ problems, records, day, today = {}, placement = null
     .sort((a, b) => (a.p.level < start) - (b.p.level < start) || a.p.level - b.p.level || a.i - b.i)
     .map(({ p }) => ({ id: p.id, kind: 'new', stages: stagesForNew(p, placement), mask: 0 }));
 
-  // 새 문제 몫: 목표의 30%(10단계면 3단계). 밀린 복습이 목표의 2배를 넘으면 새 문제 1개만(AC-34 · 35).
+  // 새 문제 몫: 목표의 30%(5단계면 1.5 → 2단계). 밀린 복습이 목표의 2배를 넘으면 새 문제 1개만(AC-34 · 35).
   const backlog = dueSteps > goal * BACKLOG_FACTOR;
   const newDone = today.new_steps_done || 0;
   const reserveSteps = Math.max(Math.round(goal * NEW_RATIO) - newDone, 0);
@@ -123,6 +123,13 @@ export function dailyPlan({ problems, records, day, today = {}, placement = null
   // 3) 복습이 적어 자리가 남으면 새 문제로 채운다(필드워드와 같음). 밀린 날은 1개 그대로.
   if (!backlog) {
     for (const f of fresh.slice(newPart.length)) if (!takeNew(f)) break;
+    // 4) 복습을 다 넣고도 남은 자리가 새 문제 하나(2단계)보다 작아 목표를 못 채우면, 새 문제 1개를 더 넣어 넘겨 채운다(AC-35a, Q53).
+    //    넘긴 뒤 다시 계산하면 남은 자리가 0이라 더 넣지 않는다.
+    const rest = fresh.slice(newPart.length);
+    if (used + rUsed < left && rest.length && reviewPart.length === reviews.length) {
+      newPart.push(rest[0]);
+      used += costOf(rest[0].stages);
+    }
   }
 
   return {

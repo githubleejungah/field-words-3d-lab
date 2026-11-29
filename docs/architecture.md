@@ -72,7 +72,7 @@ field-words-3d-lab/
 │   ├── check_problems.mjs      ← 문제 데이터 · 실전 읽기 검사 (Node, 개발자 PC)
 │   ├── check_public.mjs        ← 공개 전 점검: 지금 파일 · 지난 커밋 · 작성자 이메일의 비밀 값 모양 (고치지 않음)
 │   └── public_allow.json       ← 공개해도 된다고 사용자가 승인한 것 (정본, Git)
-├── .github/workflows/pages.yml ← 배포 작업: 공개 점검 → 문제 검사 · 시험 → site/ 배포 (공개 전환 뒤 켬)
+├── .github/workflows/check.yml ← 점검 작업: 공개 점검 → 문제 검사 · 시험 · 문법 검사 (main에 올릴 때, 배포는 안 함, ADR-0009)
 ├── tests/                      ← Node 단위 시험 (node --test tests/)
 ├── pipeline/
 │   ├── questions_state.json    ← 질문 처리 상태 (정본, Git) — 질문 글은 넣지 않는다
@@ -151,7 +151,7 @@ field-words-3d-lab/
 - 공개 주소는 필드워드 아래 `https://githubleejungah.github.io/field-words/game/` 하나입니다(ADR-0009). 비용 0원입니다(AC-01, A13). 저장소는 2026-11-25에 공개 점검 보고서 승인 뒤 공개로 바꿨습니다(ADR-0005).
 - 배포는 **필드워드 배포 작업**이 합니다(필드워드 ADR-0006). 필드워드 `main`에 올릴 때 · 매일 한국 06:00 · 손으로 실행할 때 이 저장소 `main` 최신을 받아 ① 공개 점검 ② 문제 · 실전 읽기 · 파이썬 연습 검사 ③ 단위 시험 ④ 문법 검사를 돌리고, 하나라도 실패하면 배포하지 않습니다(AC-88). 통과하면 `site/`를 `/game/` 자리에 넣어 함께 올립니다.
 - 이 저장소에서 할 일은 검사를 통과시킨 뒤 `main`에 올리기까지입니다. 올린 변경은 다음 06:00 배포에 들어갑니다. 급하면 사용자가 필드워드 Actions에서 손으로 실행합니다.
-- 이 저장소 자체의 Pages(`/field-words-3d-lab/`)는 2026-11-26에 껐습니다(필드워드 AC-109). 그래서 이 저장소의 `.github/workflows/pages.yml`은 점검까지는 돌지만 배포 단계에서 실패합니다(2026-11-29 관찰).
+- 이 저장소 자체의 Pages(`/field-words-3d-lab/`)는 2026-11-26에 껐습니다(필드워드 AC-109). 그래서 이 저장소의 배포 작업 `pages.yml`은 배포 단계에서 실패했습니다(2026-11-29 관찰). 같은 날 배포를 빼고 점검만 하는 `.github/workflows/check.yml`로 바꿨습니다. `main`에 올릴 때마다 필드워드 배포와 같은 검사를 먼저 돌려, 실패를 다음 날 아침이 아니라 올린 직후에 알 수 있습니다(사용자 "추천대로 합니다.").
 
 ## 5. 호출 흐름
 

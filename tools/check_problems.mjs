@@ -22,7 +22,7 @@ export const MASKS_PER_PROBLEM = 2;        // AC-10
 export const OPTIONS_PER_QUIZ = 4;         // AC-12
 export const LEVEL_MIN = 1;                // A10 등급 1~4
 export const LEVEL_MAX = 4;
-export const PROTOTYPE_PROBLEMS = 48;      // AC-74: 검증 시작 전 48개, 등급마다 12개 (Q39). 모자라면 경고만
+export const PROTOTYPE_PROBLEMS = 40;      // AC-74: 검증 시작 전 40개, 등급마다 10개 (Q54, 옛 값 48). 모자라면 경고만
 export const PLAY_VALUE_MAX_CHARS = 20;    // 바꿔 보기 값은 짧은 글자만 (data-model 2-2)
 export const IN_CODE_MAX = 4;              // 이 코드에서 이 용어는: 항목 4개까지 (맨 위 한 칸에 들어가게)
 export const OUT_MAX_LINES = 4;            // ② 보기를 출력 모양으로 보여 주는 최대 줄 수 (넘으면 짧은 설명 글)
@@ -93,7 +93,7 @@ const KIND_KO = { syntax: '문법 오류', runtime: '실행 중 오류', timeout
 
 // ---- 검사 본체 ----
 // data: problems.json 내용, words: words.json 내용, glossary: Map(용어 id → 등급) 또는 null(용어 검사 건너뜀)
-// opts.python: 파이썬 연습(실행은 runPython, 48개 목표 경고는 하지 않음)
+// opts.python: 파이썬 연습(실행은 runPython, 40개 목표 경고는 하지 않음)
 export async function checkProblems(data, words, glossary, opts = {}) {
   const errors = [];
   const warnings = [];

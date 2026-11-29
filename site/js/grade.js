@@ -79,9 +79,10 @@ export function weeklyMisRatio(log, firstDay, today) {
   return out;
 }
 
-// ----- 4주 변화 재기 (검증 시작일, AC-89~94, flows 13장) -----
+// ----- 3주 변화 재기 (검증 시작일, AC-89~94, flows 13장, ADR-0010) -----
 // 기록 키 cm:v1:validation = { start, history[] }. 주간 비율은 cm:v1:log에서 매번 계산하고, 끝난 결과만 history에 남긴다.
-export const VALIDATION_DAYS = 28; // 4주(Q15). 1주차 = start ~ +6일, 4주차 = +21 ~ +27일
+export const VALIDATION_WEEKS = 3; // 3주(Q55, 옛 값 4주). 1주차 = start ~ +6일, 3주차 = +14 ~ +20일
+export const VALIDATION_DAYS = VALIDATION_WEEKS * 7; // 21일
 
 // 주차를 셀 첫날: 검증 시작일이 있으면 그날(AC-90), 없으면 처음 답한 날(AC-91)
 export function weekStart(validation, log) {
@@ -90,13 +91,13 @@ export function weekStart(validation, log) {
   return days.length ? days[0] : null;
 }
 
-// 처음 화면에 보여 줄 상태: none(시작 전) · running(n주차) · done(1주차 · 4주차 결과)
+// 처음 화면에 보여 줄 상태: none(시작 전) · running(n주차) · done(1주차 · 마지막 주(3주차) 결과)
 export function validationView(validation, log, today) {
   if (!validation || !validation.start) return { state: 'none' };
   const elapsed = daysBetween(validation.start, today);
   if (elapsed < VALIDATION_DAYS) return { state: 'running', week: Math.floor(Math.max(elapsed, 0) / WEEK_DAYS) + 1 };
-  const weeks = weeklyMisRatio(log || {}, validation.start, addDays(validation.start, VALIDATION_DAYS - 1)); // 5주차 이후 답은 넣지 않는다
-  return { state: 'done', week1: weeks[0], week4: weeks[3], success: successMet(weeks), end: addDays(validation.start, VALIDATION_DAYS - 1) };
+  const weeks = weeklyMisRatio(log || {}, validation.start, addDays(validation.start, VALIDATION_DAYS - 1)); // 4주차 이후 답은 넣지 않는다
+  return { state: 'done', week1: weeks[0], last: weeks[VALIDATION_WEEKS - 1], weeks: VALIDATION_WEEKS, success: successMet(weeks), end: addDays(validation.start, VALIDATION_DAYS - 1) };
 }
 
 // 시작(AC-89): 재는 중이면 다시 시작하지 않는다(AC-92). 끝났으면 지난 결과를 남기고 새로 시작(AC-94).
@@ -104,14 +105,14 @@ export function startValidation(validation, log, today) {
   const history = (validation && validation.history) || [];
   if (!validation || !validation.start) return { start: today, history };
   const view = validationView(validation, log, today);
-  if (view.state !== 'done') return validation; // 28일 전에는 바꾸지 않는다
+  if (view.state !== 'done') return validation; // 21일 전에는 바꾸지 않는다
   const pick = (w) => ({ answers: w.answers, misconceptions: w.misconceptions });
-  return { start: today, history: [...history, { start: validation.start, end: view.end, week1: pick(view.week1), week4: pick(view.week4) }] };
+  return { start: today, history: [...history, { start: validation.start, end: view.end, weeks: view.weeks, week1: pick(view.week1), last: pick(view.last) }] };
 }
 
-// 성공 지표: 4주차 비율이 1주차보다 낮다(AC-76). 둘 중 하나라도 답이 없으면 아직 모른다(null).
+// 성공 지표: 마지막 주(3주차) 비율이 1주차보다 낮다(AC-76). 둘 중 하나라도 답이 없으면 아직 모른다(null).
 export function successMet(weeks) {
-  const w1 = weeks[0], w4 = weeks[3];
-  if (!w1 || !w4 || w1.ratio === null || w4.ratio === null) return null;
-  return w4.ratio < w1.ratio;
+  const w1 = weeks[0], wl = weeks[VALIDATION_WEEKS - 1];
+  if (!w1 || !wl || w1.ratio === null || wl.ratio === null) return null;
+  return wl.ratio < w1.ratio;
 }

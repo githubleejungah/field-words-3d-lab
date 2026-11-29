@@ -18,7 +18,7 @@ export const SHAPE_NOTES = {
 };
 // 등급 → 탑의 단 (AC-44c · 44d): 입문 = 기단, 기본 · 실무 · 심화 = 탑신 1 · 2 · 3층
 export const TIER_NAMES = { 1: '기단', 2: '1층', 3: '2층', 4: '3층' };
-export const LANTERN_SHOW_DAYS = 28;   // 내 탑의 청사초롱 줄, AC-44p (4주 검증과 같은 28일)
+export const LANTERN_SHOW_DAYS = 28;   // 내 탑의 청사초롱 줄, AC-44p (4주 = 28일, 검증 기간 3주와는 따로)
 export const LANTERN_KEEP_DAYS = 60;   // 저장은 최근 60일만 (data-model 4장)
 
 // 결과 뜻 1줄 (AC-44a · 44u). {언제} = 그 문제가 다시 나오는 실제 날. 복습 규칙(상자 · 계산식)은 쓰지 않는다(AC-71).

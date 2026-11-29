@@ -4,7 +4,7 @@
 
 import { daysBetween } from './review.js';
 
-export const READING_EVERY_DAYS = 28; // AC-78: 마지막 회차 뒤 28일. 성공 지표 4주 비교(Q15)와 같은 주기
+export const READING_EVERY_DAYS = 28; // AC-78: 마지막 회차 뒤 28일. 성공 지표(3주, Q55)보다 긴 기억을 따로 본다(Q15 · Q55)
 export const PARTIAL_POINT = 0.5;     // AC-83: 부분 = 0.5점 (추론, AS-12)
 export const CODE_MIN_LINES = 20;     // AC-79: 20~30줄 (추론, AS-10)
 export const CODE_MAX_LINES = 30;

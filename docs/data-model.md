@@ -270,7 +270,7 @@ words.json
 | `cm:v1:placement` | `{ done, skipped, start_level, passed_levels[] }` | 배치 시험 결과(AC-46~47c). `passed_levels`는 실제로 맞힌 등급만 담고, 선행 문제 판단(AC-36a)에 쓴다 |
 | `cm:v1:grade` | `{ level, milestones_shown }` | 지금까지 오른 가장 높은 등급, 지금 등급에서 이미 보여 준 이정표 수. 처음 값은 배치 시험의 시작 등급. 승급하면 새 등급에서 이미 지난 이정표는 보여 준 것으로 친다(배너는 1개, AC-44) |
 | `cm:v1:settings` | `{ daily_goal: 5, min_goal: 2 }` | 하루 목표(AC-33, 2026-11-29 Q52) |
-| `cm:v1:validation` | `{ start, history: [ { start, end, week1: { answers, misconceptions }, week4: { answers, misconceptions } } ] }` | 4주 변화 재기(AC-89~94). `start`는 검증 시작일(없으면 키가 없음). `end`는 시작일 + 27일(4주의 마지막 날). "다시 재기" 때 지난 결과를 `history`에 1개 남긴다. 주간 착각 비율은 `cm:v1:log`에서 매번 계산하고 여기에는 끝난 결과만 둔다 |
+| `cm:v1:validation` | `{ start, history: [ { start, end, weeks: 3, week1: { answers, misconceptions }, last: { answers, misconceptions } } ] }` | 3주 변화 재기(AC-89~94, ADR-0010). `last`는 마지막 주(3주차) 결과다. 2026-11-29 전 형식(`week4`)은 검증을 시작한 적이 없어 옮길 기록이 없다. `start`는 검증 시작일(없으면 키가 없음). `end`는 시작일 + 27일(4주의 마지막 날). "다시 재기" 때 지난 결과를 `history`에 1개 남긴다. 주간 착각 비율은 `cm:v1:log`에서 매번 계산하고 여기에는 끝난 결과만 둔다 |
 | `cm:v1:outbox` | `[ { problem_id, line, question, saved_at, tried } ]` | 못 보낸 질문. `tried`가 1이면 더 보내지 않고 안내만(AC-68) |
 | `cm:v1:tower` | `{ lantern_count, lantern_days[], bells: { "1": n, ... }, caps: { "1": true, ... }, done_at }` | 코드 탑 장식(flows 14-4, AC-44i~44k · 44p · 44t). `lantern_days`는 최근 60일만 남긴다(내 탑은 28일만 보여 줌). `done_at`은 처음 완성한 날, 지우지 않는다 |
 | `cm:v1:reading` | `{ runs: [ { reading_id, day, answers: { what, io, key }, marks[], score, repeat } ] }` | 실전 읽기 회차 기록(7장). `plan.js` · `grade.js` · `review.js`는 이 키를 읽지 않는다(AC-84) |

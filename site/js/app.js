@@ -248,22 +248,22 @@ function home() {
     h('p', { class: 'foot' }, h('a', { href: '#/about' }, '안내 · 바깥과 주고받는 것')));
 }
 
-// ---------- 4주 변화 재기 (flows 13장, AC-89~94) ----------
-// 시작하면 28일 동안 다시 시작할 수 없어서, 시작 · 다시 재기는 한 번 더 확인한다. 규칙 설명 글은 두지 않는다(AC-71).
+// ---------- 3주 변화 재기 (flows 13장, AC-89~94, ADR-0010) ----------
+// 시작하면 21일 동안 다시 시작할 수 없어서, 시작 · 다시 재기는 한 번 더 확인한다. 규칙 설명 글은 두지 않는다(AC-71).
 const pct = (w) => (w && w.ratio !== null ? `${Math.round(w.ratio * 100)}%` : '답 없음');
 function validationRow(validation, log, day) {
   const view = G.validationView(validation, log, day);
-  if (view.state === 'running') return h('p', { class: 'muted tnum' }, `4주 변화 재기 ${view.week}주차`); // 다시 시작 버튼 없음 (AC-92)
+  if (view.state === 'running') return h('p', { class: 'muted tnum' }, `${G.VALIDATION_WEEKS}주 변화 재기 ${view.week}주차`); // 다시 시작 버튼 없음 (AC-92)
   const wrap = h('div', { class: 'validation' });
   const ask = (label) => {
     const confirmRow = h('div', { class: 'row' },
       btn('시작', () => { S.write('validation', G.startValidation(S.read('validation', null), S.read('log', {}), S.today())); home(); }),
       btn('취소', () => wrap.replaceChildren(...base()), 'btn ghost small'));
-    return btn(label, () => wrap.replaceChildren(h('p', {}, '오늘부터 4주를 재요. 시작할까요?'), confirmRow), 'btn ghost small');
+    return btn(label, () => wrap.replaceChildren(h('p', {}, `오늘부터 ${G.VALIDATION_WEEKS}주를 재요. 시작할까요?`), confirmRow), 'btn ghost small');
   };
   const base = () => (view.state === 'done'
-    ? [h('p', { class: 'tnum' }, `1주차 착각 ${pct(view.week1)} → 4주차 ${pct(view.week4)}`), h('div', { class: 'row' }, ask('다시 재기'))] // AC-93 · 94
-    : [h('div', { class: 'row' }, ask('4주 변화 재기 시작'))]); // AC-89
+    ? [h('p', { class: 'tnum' }, `1주차 착각 ${pct(view.week1)} → ${view.weeks}주차 ${pct(view.last)}`), h('div', { class: 'row' }, ask('다시 재기'))] // AC-93 · 94
+    : [h('div', { class: 'row' }, ask(`${G.VALIDATION_WEEKS}주 변화 재기 시작`))]); // AC-89
   wrap.append(...base());
   return wrap;
 }

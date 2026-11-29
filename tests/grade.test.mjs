@@ -69,23 +69,23 @@ test('주간 착각 비율: 7일씩 끊고, 착각 다시 풀기 답은 세지 �
   assert.deepEqual(w[1], { week: 2, answers: 1, misconceptions: 0, ratio: 0 });
 });
 
-test('성공 지표: 4주차 비율이 1주차보다 낮으면 참, 답이 없으면 아직 모름 (AC-76)', () => {
-  const mk = (r1, r4) => [{ ratio: r1 }, { ratio: 0 }, { ratio: 0 }, { ratio: r4 }];
+test('성공 지표: 3주차(마지막 주) 비율이 1주차보다 낮으면 참, 답이 없으면 아직 모름 (AC-76, Q55)', () => {
+  const mk = (r1, r3) => [{ ratio: r1 }, { ratio: 0 }, { ratio: r3 }];
   assert.equal(successMet(mk(0.4, 0.1)), true);
   assert.equal(successMet(mk(0.1, 0.4)), false);
   assert.equal(successMet(mk(0.4, null)), null);
   assert.equal(successMet([{ ratio: 0.4 }]), null);
 });
 
-// ----- 4주 변화 재기 (검증 시작일, AC-89~94) -----
-import { weekStart, validationView, startValidation, VALIDATION_DAYS } from '../site/js/grade.js';
+// ----- 3주 변화 재기 (검증 시작일, AC-89~94, Q55) -----
+import { weekStart, validationView, startValidation, VALIDATION_DAYS, VALIDATION_WEEKS } from '../site/js/grade.js';
 
 const LOG = {
   '2026-11-22': { answers: 10, misconceptions: 9 },   // 시작일 전(개발 중 기록)
   '2026-12-01': { answers: 10, misconceptions: 4 },   // 1주차
   '2026-12-07': { answers: 10, misconceptions: 2 },   // 1주차 마지막 날
-  '2026-12-22': { answers: 10, misconceptions: 1 },   // 4주차
-  '2026-12-29': { answers: 10, misconceptions: 9 },   // 5주차(결과에 넣지 않음)
+  '2026-12-15': { answers: 10, misconceptions: 1 },   // 3주차(마지막 주)
+  '2026-12-22': { answers: 10, misconceptions: 9 },   // 4주차(결과에 넣지 않음)
 };
 
 test('주차 첫날: 시작일이 있으면 그날, 없으면 처음 답한 날 (AC-90 · 91)', () => {
@@ -100,18 +100,20 @@ test('시작일부터 세면 시작일 전의 답은 넣지 않는다 (AC-90)', 
   assert.deepEqual([weeks[0].answers, weeks[0].misconceptions], [20, 6]);
 });
 
-test('시작 전 · 28일 동안 n주차 · 28일 지나면 1주차와 4주차 (AC-89 · 92 · 93)', () => {
+test('시작 전 · 21일 동안 n주차 · 21일 지나면 1주차와 3주차 (AC-89 · 92 · 93, Q55)', () => {
   assert.equal(validationView(null, LOG, '2026-12-01').state, 'none');
   const v = startValidation(null, LOG, '2026-12-01');
   assert.deepEqual(v, { start: '2026-12-01', history: [] });
   assert.deepEqual(validationView(v, LOG, '2026-12-01'), { state: 'running', week: 1 });
-  assert.deepEqual(validationView(v, LOG, '2026-12-28'), { state: 'running', week: 4 }); // 27일째까지는 재는 중
-  const done = validationView(v, LOG, '2026-12-29');                                    // 28일 지남
+  assert.deepEqual(validationView(v, LOG, '2026-12-21'), { state: 'running', week: 3 }); // 21일째까지는 재는 중
+  const done = validationView(v, LOG, '2026-12-22');                                    // 21일 지남
   assert.equal(done.state, 'done');
   assert.equal(done.week1.ratio, 0.3);   // 6 ÷ 20
-  assert.equal(done.week4.ratio, 0.1);   // 1 ÷ 10 (5주차 12-29 답은 넣지 않음)
+  assert.equal(done.last.ratio, 0.1);    // 1 ÷ 10 (4주차 12-22 답은 넣지 않음)
+  assert.equal(done.weeks, 3);
   assert.equal(done.success, true);
-  assert.equal(VALIDATION_DAYS, 28);
+  assert.equal(VALIDATION_WEEKS, 3);
+  assert.equal(VALIDATION_DAYS, 21);
 });
 
 test('재는 동안에는 다시 시작해도 바뀌지 않고, 끝난 뒤 다시 재면 지난 결과 1개를 남긴다 (AC-92 · 94)', () => {
@@ -119,11 +121,11 @@ test('재는 동안에는 다시 시작해도 바뀌지 않고, 끝난 뒤 다�
   assert.equal(startValidation(v, LOG, '2026-12-20'), v);
   const again = startValidation(v, LOG, '2027-01-05');
   assert.equal(again.start, '2027-01-05');
-  assert.deepEqual(again.history, [{ start: '2026-12-01', end: '2026-12-28', week1: { answers: 20, misconceptions: 6 }, week4: { answers: 10, misconceptions: 1 } }]);
+  assert.deepEqual(again.history, [{ start: '2026-12-01', end: '2026-12-21', weeks: 3, week1: { answers: 20, misconceptions: 6 }, last: { answers: 10, misconceptions: 1 } }]);
 });
 
-test('1주차나 4주차에 답이 없으면 나아졌는지 판단하지 않는다', () => {
+test('1주차나 마지막 주(3주차)에 답이 없으면 나아졌는지 판단하지 않는다', () => {
   const done = validationView({ start: '2026-12-01', history: [] }, { '2026-12-02': { answers: 5, misconceptions: 1 } }, '2027-01-10');
-  assert.equal(done.week4.ratio, null);
+  assert.equal(done.last.ratio, null);
   assert.equal(done.success, null);
 });

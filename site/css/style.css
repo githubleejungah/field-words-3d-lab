@@ -260,6 +260,10 @@ code, .ic, .opt-code, .opt-out, .qcode code, .line-code code, .piece code { font
 .tw-lantern .red { fill: #b23a3a; }
 .tw-lantern .light { fill: #ffe9a8; opacity: .55; }
 .tw-lantern:not(.lit) rect { fill: none; stroke: var(--empty); stroke-dasharray: 2 2; }
+/* 지난 청사초롱 (AC-44v): 색은 그대로, 불은 끄고 흐리게 */
+.tw-lantern.past { opacity: .4; }
+.tw-lantern.past rect { stroke: none; stroke-dasharray: none; }
+.tw-lantern.past .cap { fill: #3a2f28; } .tw-lantern.past .blue { fill: #2f4f8f; } .tw-lantern.past .red { fill: #b23a3a; }
 .tw-cell { cursor: default; }
 .tower.big .tw-cell { cursor: pointer; }
 .tw-cell:focus { outline: none; }

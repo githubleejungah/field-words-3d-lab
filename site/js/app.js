@@ -253,7 +253,10 @@ function home() {
 const pct = (w) => (w && w.ratio !== null ? `${Math.round(w.ratio * 100)}%` : '답 없음');
 function validationRow(validation, log, day) {
   const view = G.validationView(validation, log, day);
-  if (view.state === 'running') return h('p', { class: 'muted tnum' }, `${G.VALIDATION_WEEKS}주 변화 재기 ${view.week}주차`); // 다시 시작 버튼 없음 (AC-92)
+  if (view.state === 'running') {   // 다시 시작 버튼 없음 (AC-92). 시작일을 함께 보여 멈춘 것처럼 보이지 않게 (AC-92a, Q57)
+    const [, mm, dd] = validation.start.split('-');
+    return h('p', { class: 'muted tnum' }, `${G.VALIDATION_WEEKS}주 변화 재기 ${view.week}주차 · ${Number(mm)}-${Number(dd)}부터`);
+  }
   const wrap = h('div', { class: 'validation' });
   const ask = (label) => {
     const confirmRow = h('div', { class: 'row' },
@@ -1217,8 +1220,9 @@ function towerSvg(tiers, tower, { day, mark = null, big = false, onPick = null, 
   fin(sv('path', { d: `M${cx - 8} ${ringTop - 2} L${cx + 8} ${ringTop - 2} L${cx + 4} ${ringTop - 7} L${cx - 4} ${ringTop - 7} Z` }));
   fin(sv('circle', { cx, cy: ringTop - 15, r: 4.5 }));
   if (done) svg.append(sv('text', { x: cx + 16, y: ringTop - 10, class: 'tw-done' }, `완성 ${tower.done_at}`));
-  // 오늘 켠 청사초롱 (AC-44i)
+  // 오늘 켠 청사초롱 (AC-44i). 오늘 아직 안 켰으면 지난 초롱 1개를 흐리게 남긴다 (AC-44v, Q57: 날이 바뀌면 지워진 것처럼 보였음)
   if (day && tower.lantern_days.includes(day)) svg.append(lanternSvg(true, { transform: 'translate(266 352) scale(1.6)', class: big ? 'tw-lantern lit tw-lit' : 'tw-lantern lit' }));
+  else if (tower.lantern_count > 0) svg.append(lanternSvg(false, { transform: 'translate(266 352) scale(1.6)', class: 'tw-lantern past' }));
   return svg;
 }
 

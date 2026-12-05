@@ -1162,12 +1162,19 @@ function lanternSvg(lit, extra = {}) {
   if (lit) g.append(sv('ellipse', { cx: 8, cy: 12, rx: 4, ry: 6, class: 'light' }));
   return g;
 }
+// 거친 돌 점 무늬 (Q62): 다듬지 않은 돌 알갱이. 크기가 다른 점 4개를 6px 칸에 흩어 반복한다. 황금 벽돌은 매끈하게 둔다
+function gritPattern(id) {
+  return sv('pattern', { id: `${id}-grit`, width: 6, height: 6, patternUnits: 'userSpaceOnUse' },
+    sv('circle', { cx: 1.2, cy: 1.4, r: 0.75, class: 'tw-grit' }), sv('circle', { cx: 4.3, cy: 2.6, r: 0.5, class: 'tw-grit' }),
+    sv('circle', { cx: 2.6, cy: 4.6, r: 0.6, class: 'tw-grit' }), sv('circle', { cx: 5.3, cy: 5.2, r: 0.35, class: 'tw-grit' }));
+}
 // tiers: tower.js towerTiers 결과, tower: 장식. mark: { id, kind } 한 판 끝 장면, big: 큰 장면(AC-44h), onPick: 칸을 누르면(내 탑)
 function towerSvg(tiers, tower, { day, mark = null, big = false, onPick = null, cls = '' } = {}) {
   const id = `tw${++svgSeq}`;
   const svg = sv('svg', { viewBox: '0 0 320 450', class: `tower ${cls}${big ? ' tw-big' : ''}`, role: onPick ? 'group' : 'img', 'aria-label': '내 석탑' });
   svg.append(sv('defs', {},
-    sv('linearGradient', { id: `${id}-gilt`, x1: 0, y1: 0, x2: 0, y2: 1 }, sv('stop', { offset: '0', 'stop-color': '#fff3b8' }), sv('stop', { offset: '.45', 'stop-color': '#f7d257' }), sv('stop', { offset: '1', 'stop-color': '#e0ac24' }))));
+    sv('linearGradient', { id: `${id}-gilt`, x1: 0, y1: 0, x2: 0, y2: 1 }, sv('stop', { offset: '0', 'stop-color': '#fff3b8' }), sv('stop', { offset: '.45', 'stop-color': '#f7d257' }), sv('stop', { offset: '1', 'stop-color': '#e0ac24' })),
+    gritPattern(id)));
   const gilt = `url(#${id}-gilt)`;
   const slab = (cx, y, w, hh, solid, c = '') => svg.append(sv('rect', { x: cx - w / 2, y, width: w, height: hh, class: `${solid ? 'tw-solid' : 'tw-ghost'} ${c}` }));
   const bell = (x, y) => svg.append(sv('g', { class: 'tw-bell' }, sv('line', { x1: x, y1: y, x2: x, y2: y + 7 }), sv('path', { d: `M${x - 3.5} ${y + 15} Q${x} ${y + 4} ${x + 3.5} ${y + 15} Z` }), sv('rect', { x: x - 1.5, y: y + 16, width: 3, height: 5 })));
@@ -1193,7 +1200,7 @@ function towerSvg(tiers, tower, { day, mark = null, big = false, onPick = null, 
       const g = sv('g', { class: `tw-cell ${anim}`, 'aria-label': onPick ? label : null, tabindex: onPick ? 0 : null, role: onPick ? 'button' : null });
       const r = { x: x + 0.6, y: yy + 0.6, width: cw - 1.2, height: ch - 1.2, rx: 1.5 };
       if (cell.shape === 'empty') g.append(sv('rect', { ...r, class: 'tw-empty' }));
-      else if (cell.shape === 'rough') g.append(sv('rect', { ...r, class: 'tw-rough' }));                            // 연한 금색 (AC-116, Q61)
+      else if (cell.shape === 'rough') g.append(sv('rect', { ...r, class: 'tw-rough' }), sv('rect', { ...r, fill: `url(#${id}-grit)`, class: 'tw-grit-layer' })); // 연한 금색 + 거친 점 무늬 (AC-116, Q61 · Q62)
       else if (cell.shape === 'gold') g.append(sv('rect', { ...r, fill: gilt, class: 'tw-gold' }));                     // 황금 벽돌 (AC-44e1)
       else if (cell.shape === 'gilt') g.append(sv('rect', { ...r, fill: gilt, class: 'tw-gilt' }),                   // 빛나는 황금 벽돌: 광택 1줄 + 밝은 테두리 (AC-44e2 · 44f)
         sv('line', { x1: x + cw * 0.2, y1: yy + ch * 0.85, x2: x + cw * 0.55, y2: yy + ch * 0.15, class: 'tw-gilt-shine' }));
@@ -1289,10 +1296,11 @@ function towerLegendIcon(shape) {
   const id = `tw${++svgSeq}`;
   const svg = sv('svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true', class: 'tw-icon' });
   svg.append(sv('defs', {},
-    sv('linearGradient', { id: `${id}-gilt`, x1: 0, y1: 0, x2: 0, y2: 1 }, sv('stop', { offset: '0', 'stop-color': '#fff3b8' }), sv('stop', { offset: '.45', 'stop-color': '#f7d257' }), sv('stop', { offset: '1', 'stop-color': '#e0ac24' }))));
+    sv('linearGradient', { id: `${id}-gilt`, x1: 0, y1: 0, x2: 0, y2: 1 }, sv('stop', { offset: '0', 'stop-color': '#fff3b8' }), sv('stop', { offset: '.45', 'stop-color': '#f7d257' }), sv('stop', { offset: '1', 'stop-color': '#e0ac24' })),
+    gritPattern(id)));
   const r = { x: 0.6, y: 0.6, width: 14.8, height: 14.8, rx: 1.5 };
   if (shape === 'empty') svg.append(sv('rect', { ...r, class: 'tw-empty' }));
-  else if (shape === 'rough') svg.append(sv('rect', { ...r, class: 'tw-rough' }));
+  else if (shape === 'rough') svg.append(sv('rect', { ...r, class: 'tw-rough' }), sv('rect', { ...r, fill: `url(#${id}-grit)`, class: 'tw-grit-layer' }));
   else if (shape === 'gold') svg.append(sv('rect', { ...r, fill: `url(#${id}-gilt)`, class: 'tw-gold' }));
   else if (shape === 'gilt') svg.append(sv('rect', { ...r, fill: `url(#${id}-gilt)`, class: 'tw-gilt' }), sv('line', { x1: 3.5, y1: 13, x2: 9, y2: 3, class: 'tw-gilt-shine' }));
   else { svg.append(sv('rect', { ...r, class: 'tw-solid' })); if (shape === 'cracked') svg.append(sv('path', { d: 'M5 1 l2.5 5.5 l-2 3 l3.5 6', class: 'tw-crack' })); }

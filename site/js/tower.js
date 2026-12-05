@@ -72,6 +72,14 @@ export function cellShape(rec) {
 // 금 간 돌의 보수 반쯤: 서로 다른 날 1번 확실하게 맞힘 (AC-44q)
 export const isHalfRepaired = (rec) => !!(rec && rec.mis && rec.mis.streak >= 1);
 
+// 황금 벽돌까지 남은 "확실하게 맞히기" 수 (AC-119 · 120, flows 16-1). 앎이면 상자가 하루 1칸 오른다(review.js nextBox).
+// 거친 돌일 때만 숫자를 준다. 빈칸 · 금 간 돌(보수 안내가 따로 있음) · 황금 벽돌 이상이면 null.
+export function toGoldLeft(rec) {
+  if (cellShape(rec) !== SHAPE.ROUGH) return null;
+  return Math.max(1, LEARNED_BOX - Math.max(rec.box || 0, 0));
+}
+export const toGoldText = (n) => `황금 벽돌까지: 다른 날 확실하게 ${n}번`;
+
 // 등급마다 한 단, 칸 순서는 problems.json 순서 (AC-44d)
 export function towerTiers(problems, records) {
   const tiers = [];

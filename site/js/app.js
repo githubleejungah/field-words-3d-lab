@@ -13,6 +13,7 @@ import * as T from './tower.js';
 import { backJump, backJumpText } from './steps.js';
 import * as PY from './python.js';
 import * as PR from './pyrunner.js';
+import * as SP from './speak.js';
 
 const FW_BASE = 'https://githubleejungah.github.io/field-words/';
 // 배포하면 같은 주소 아래 필드워드 사전을 읽는다(A12 · AS-8). 개발 중에는 상위 폴더에서 서버를 띄우면 두 번째 주소로 읽힌다.
@@ -93,6 +94,7 @@ function viewKey() {
 function show(...nodes) {
   const key = viewKey();
   const y = window.scrollY;
+  SP.stop(); // 화면이 바뀌면 남은 읽기 0개 (AC-127)
   $app.replaceChildren(...nodes.filter(Boolean));
   window.scrollTo(0, key === lastViewKey ? y : 0);
   lastViewKey = key;
@@ -148,6 +150,8 @@ async function boot() {
   PR.onStatus(() => { if (state.round && state.round.py && !(state.round.quiz && state.round.quiz.busy)) renderStage(); });
   state.glossary = await loadGlossary();
   window.addEventListener('hashchange', route);
+  // 페이지를 새로 열 때 판 주소면 판을 시작하지 않고 처음 화면으로 (AC-122, flows 16-2)
+  if (location.hash === '#/play' || location.hash === '#/py') history.replaceState(null, '', '#/');
   route();
 }
 
@@ -191,7 +195,10 @@ function termName(id) { const t = state.glossary && state.glossary.get(id); retu
 function home() {
   const ctx = context();
   if (!ctx.placement) {
-    show(h('section', { class: 'card' },
+    show(h('section', { class: 'card intro' },   // 처음 온 사람에게 무엇을 하는 게임인지 2줄 (AC-121)
+      h('p', {}, '필드워드에서 익힌 용어가 들어간 짧은 코드를 읽어요.'),
+      h('p', {}, '코드 한 줄을 가리고 무엇이 달라질지 맞히면, 돌이 쌓여 삼층석탑이 올라가요.')),
+      h('section', { class: 'card' },
       h('h2', {}, '어디서부터 시작할까요?'),
       h('p', { class: 'muted' }, '실력 확인 문제를 풀면 맞는 등급부터 시작해요.'),
       h('div', { class: 'row' },
@@ -429,7 +436,7 @@ function codeView(p, { maskLine = null, cur = null, labels = false, keys = false
     if (i === cur) cls.push('cur');
     if (keyLines.has(i)) cls.push('key');
     if (i === maskLine) cls.push('masked');
-    box.append(h('div', { class: cls.join(' '), ...(i === maskLine ? { 'aria-label': `${i + 1}번 줄 가림` } : {}) },
+    box.append(h('div', { class: cls.join(' '), 'data-line': i, ...(i === maskLine ? { 'aria-label': `${i + 1}번 줄 가림` } : {}) },
       h('span', { class: 'n' }, String(i + 1)), h('span', { class: 'c' }, i === maskLine ? '▒'.repeat(Math.max(line.length, 4)) : (line || ' '))));
   });
   return box;
@@ -595,6 +602,7 @@ function renderView() {
   show(roundFrame(h('div', { class: 'cols' },
     h('div', { class: 'side' }, codeView(p, { cur: scene ? scene.line : null, labels: true, keys: true })),
     h('div', { class: 'side' },
+      listenButton(p, null),   // 해석 전체 듣기 (AC-123): ①은 가린 줄이 없다
       // 지금 줄과 같은 색 바탕: 코드의 그 줄과 설명을 눈이 바로 잇게
       h('div', { class: scene ? 'box now' : 'box' }, h('span', { class: 'box-t' }, '지금 줄이 하는 일'),
         scene && backJump(p, rd.traceIdx) ? h('p', { class: 'jump' }, backJumpText(backJump(p, rd.traceIdx))) : null, // 위로 돌아갈 때 안내 (AC-17g)
@@ -962,9 +970,10 @@ function finishRound() {
   const plan = planNow();
   const card = h('section', { class: 'card round-end' }, h('h2', {}, '한 판 끝'),
     ...firsts.map((a) => h('p', { class: 'meaning' }, h('b', {}, STATUS_KO[a.status]), ` — ${T.meaningFor(a.status, T.daysUntil(ctx.day, rd.rec))}`)),   // 결과 뜻 + 다시 나오는 날 (AC-44a · 44u)
-    h('div', { class: 'tw-scene' }, towerSvg(tiers, upd.tower, { day: ctx.day, mark: { id: p.id, kind: scene.kind }, big })),  // 작은 · 큰 장면 (AC-44g · 44h)
+    h('div', { class: 'tw-scene' }, towerSvg(tiers, upd.tower, { day: ctx.day, mark: { id: p.id, kind: scene.kind, changed: scene.from !== scene.to }, big })),  // 작은 · 큰 장면 (AC-44g · 44h)
     h('p', { class: 'cheer' }, cheer.cheer),                                                                                    // 응원 (AC-44b)
     cheer.sub ? h('p', { class: 'muted small' }, cheer.sub) : null,
+    goldProgress(rd.rec),                                                                                                       // 황금 벽돌까지 n번 (AC-119)
     big ? h('div', { class: 'banner tw-big-lines' }, ...T.bigLines(upd.added, upd.tower).map((l) => h('b', {}, l))) : null);
   if (banner) card.append(bannerView(banner)); // 승급 · 이정표는 자체 배너 1개 (AC-44, 광고 없음 AC-45)
   card.append(h('div', { class: 'row' },
@@ -1007,11 +1016,21 @@ function pyStatusLine() {
     btn('미리 실행해 둔 결과로 연습하기', () => { rd.pySkip = true; if (rd.pySkipNow) rd.pySkipNow(); renderStage(); }, 'btn ghost small'));
 }
 
+// "황금 벽돌까지: 다른 날 확실하게 n번" + 점 4개 (AC-119 · 120). 거친 돌일 때만
+function goldProgress(rec) {
+  const n = T.toGoldLeft(rec);
+  if (n === null) return null;
+  const got = R.LEARNED_BOX - n;
+  return h('div', { class: 'to-gold' },
+    h('span', { class: 'dots', role: 'img', 'aria-label': `${R.LEARNED_BOX}칸 중 ${got}칸` }, ...Array.from({ length: R.LEARNED_BOX }, (_, i) => h('span', { class: i < got ? 'dot on' : 'dot' }))),
+    h('span', {}, T.toGoldText(n)));
+}
+
 // 돌 4칸 줄 (AC-99): 석탑과 같은 돌 모양, 등급 순. mark: 방금 푼 연습
-function pyStonesRow(recs, mark = null) {
+function pyStonesRow(recs, mark = null, changed = false) {
   const stones = PY.stones(state.py.list, recs);
   return h('div', { class: 'py-stones', role: 'img', 'aria-label': `파이썬 연습 돌: ${stones.map((s) => T.SHAPE_NAMES[s.shape]).join(', ')}` },
-    ...stones.map((s) => h('span', { class: `py-stone s-${s.shape}${mark === s.id ? ' mark' : ''}`, title: `${pyName(state.py.byId.get(s.id))} · ${T.SHAPE_NAMES[s.shape]}` })));
+    ...stones.map((s) => h('span', { class: `py-stone s-${s.shape}${mark === s.id ? (changed ? ' mark land' : ' mark') : ''}`, title: `${pyName(state.py.byId.get(s.id))} · ${T.SHAPE_NAMES[s.shape]}` })));
 }
 
 // 처음 화면 칸 (AC-96). 여기서는 실행기를 받지 않는다(AC-100)
@@ -1078,7 +1097,8 @@ function finishPyRound() {
   const card = h('section', { class: 'card round-end' }, h('h2', {}, '한 판 끝 · 파이썬 연습'),
     ...firsts.map((a) => h('p', { class: 'meaning' }, h('b', {}, STATUS_KO[a.status]),
       ` — ${item.kind === 'again' ? '다시 풀어 본 판이라 다음 복습 날짜는 그대로예요.' : T.meaningFor(a.status, T.daysUntil(ctx.day, rd.rec))}`)),
-    pyStonesRow(recs, p.id),
+    pyStonesRow(recs, p.id, T.cellShape(rd.before) !== T.cellShape(recs[p.id])),   // 같은 색 · 움직임 (AC-120)
+    goldProgress(recs[p.id]),
     h('p', { class: 'muted small' }, `파이썬 돌 ${Object.entries(PY.stones(state.py.list, recs).reduce((c, x) => ({ ...c, [x.shape]: (c[x.shape] || 0) + 1 }), {})).map(([k, n]) => `${T.SHAPE_NAMES[k]} ${n}`).join(' · ')}`),
     h('div', { class: 'row' }, next ? btn('다음 연습 ▶', () => beginPyRound()) : null, btn('처음으로', () => go('#/'), next ? 'btn ghost' : 'btn')));
   state.round = null;
@@ -1147,8 +1167,7 @@ function towerSvg(tiers, tower, { day, mark = null, big = false, onPick = null, 
   const id = `tw${++svgSeq}`;
   const svg = sv('svg', { viewBox: '0 0 320 450', class: `tower ${cls}${big ? ' tw-big' : ''}`, role: onPick ? 'group' : 'img', 'aria-label': '내 석탑' });
   svg.append(sv('defs', {},
-    sv('linearGradient', { id: `${id}-gilt`, x1: 0, y1: 0, x2: 0, y2: 1 }, sv('stop', { offset: '0', 'stop-color': '#fff3b8' }), sv('stop', { offset: '.45', 'stop-color': '#f7d257' }), sv('stop', { offset: '1', 'stop-color': '#e0ac24' })),
-    sv('pattern', { id: `${id}-hatch`, width: 5, height: 5, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, sv('rect', { width: 5, height: 5, class: 'tw-rough-bg' }), sv('line', { x1: 0, y1: 0, x2: 0, y2: 5, class: 'tw-hatch' }))));
+    sv('linearGradient', { id: `${id}-gilt`, x1: 0, y1: 0, x2: 0, y2: 1 }, sv('stop', { offset: '0', 'stop-color': '#fff3b8' }), sv('stop', { offset: '.45', 'stop-color': '#f7d257' }), sv('stop', { offset: '1', 'stop-color': '#e0ac24' }))));
   const gilt = `url(#${id}-gilt)`;
   const slab = (cx, y, w, hh, solid, c = '') => svg.append(sv('rect', { x: cx - w / 2, y, width: w, height: hh, class: `${solid ? 'tw-solid' : 'tw-ghost'} ${c}` }));
   const bell = (x, y) => svg.append(sv('g', { class: 'tw-bell' }, sv('line', { x1: x, y1: y, x2: x, y2: y + 7 }), sv('path', { d: `M${x - 3.5} ${y + 15} Q${x} ${y + 4} ${x + 3.5} ${y + 15} Z` }), sv('rect', { x: x - 1.5, y: y + 16, width: 3, height: 5 })));
@@ -1169,11 +1188,12 @@ function towerSvg(tiers, tower, { day, mark = null, big = false, onPick = null, 
       const x = cx - part.w / 2 + (i % cols) * cw, yy = top + Math.floor(i / cols) * ch;
       const shapeName = T.SHAPE_NAMES[cell.shape] + (cell.half ? ' (보수 1/2)' : '');
       const label = `${tier.name} ${i + 1}번 칸: ${problemLabel(cell.id)}, ${shapeName}`;
-      const anim = mark && mark.id === cell.id ? SCENE_CLASS[mark.kind] : '';
+      // 한 판 끝: 모양이 바뀐 칸은 내려앉기(0.4초 1번), 아니면 장면 효과. 테두리 강조는 늘 (AC-117 · 118)
+      const anim = mark && mark.id === cell.id ? `tw-mark ${mark.changed ? 'tw-drop' : SCENE_CLASS[mark.kind]}` : '';
       const g = sv('g', { class: `tw-cell ${anim}`, 'aria-label': onPick ? label : null, tabindex: onPick ? 0 : null, role: onPick ? 'button' : null });
       const r = { x: x + 0.6, y: yy + 0.6, width: cw - 1.2, height: ch - 1.2, rx: 1.5 };
       if (cell.shape === 'empty') g.append(sv('rect', { ...r, class: 'tw-empty' }));
-      else if (cell.shape === 'rough') g.append(sv('rect', { ...r, fill: `url(#${id}-hatch)`, class: 'tw-rough' }));
+      else if (cell.shape === 'rough') g.append(sv('rect', { ...r, class: 'tw-rough' }));                            // 흙벽돌 색 (AC-116)
       else if (cell.shape === 'gold') g.append(sv('rect', { ...r, fill: gilt, class: 'tw-gold' }));                     // 황금 벽돌 (AC-44e1)
       else if (cell.shape === 'gilt') g.append(sv('rect', { ...r, fill: gilt, class: 'tw-gilt' }),                   // 빛나는 황금 벽돌: 광택 1줄 + 밝은 테두리 (AC-44e2 · 44f)
         sv('line', { x1: x + cw * 0.2, y1: yy + ch * 0.85, x2: x + cw * 0.55, y2: yy + ch * 0.15, class: 'tw-gilt-shine' }));
@@ -1269,15 +1289,32 @@ function towerLegendIcon(shape) {
   const id = `tw${++svgSeq}`;
   const svg = sv('svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true', class: 'tw-icon' });
   svg.append(sv('defs', {},
-    sv('linearGradient', { id: `${id}-gilt`, x1: 0, y1: 0, x2: 0, y2: 1 }, sv('stop', { offset: '0', 'stop-color': '#fff3b8' }), sv('stop', { offset: '.45', 'stop-color': '#f7d257' }), sv('stop', { offset: '1', 'stop-color': '#e0ac24' })),
-    sv('pattern', { id: `${id}-hatch`, width: 5, height: 5, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, sv('rect', { width: 5, height: 5, class: 'tw-rough-bg' }), sv('line', { x1: 0, y1: 0, x2: 0, y2: 5, class: 'tw-hatch' }))));
+    sv('linearGradient', { id: `${id}-gilt`, x1: 0, y1: 0, x2: 0, y2: 1 }, sv('stop', { offset: '0', 'stop-color': '#fff3b8' }), sv('stop', { offset: '.45', 'stop-color': '#f7d257' }), sv('stop', { offset: '1', 'stop-color': '#e0ac24' }))));
   const r = { x: 0.6, y: 0.6, width: 14.8, height: 14.8, rx: 1.5 };
   if (shape === 'empty') svg.append(sv('rect', { ...r, class: 'tw-empty' }));
-  else if (shape === 'rough') svg.append(sv('rect', { ...r, fill: `url(#${id}-hatch)`, class: 'tw-rough' }));
+  else if (shape === 'rough') svg.append(sv('rect', { ...r, class: 'tw-rough' }));
   else if (shape === 'gold') svg.append(sv('rect', { ...r, fill: `url(#${id}-gilt)`, class: 'tw-gold' }));
   else if (shape === 'gilt') svg.append(sv('rect', { ...r, fill: `url(#${id}-gilt)`, class: 'tw-gilt' }), sv('line', { x1: 3.5, y1: 13, x2: 9, y2: 3, class: 'tw-gilt-shine' }));
   else { svg.append(sv('rect', { ...r, class: 'tw-solid' })); if (shape === 'cracked') svg.append(sv('path', { d: 'M5 1 l2.5 5.5 l-2 3 l3.5 6', class: 'tw-crack' })); }
   return svg;
+}
+
+// ---------- 해석 전체 듣기 (flows 16-3, AC-123~129) ----------
+// 음성 합성이 없으면 버튼 0개 (AC-128). 읽는 줄은 같은 화면의 [data-line] 줄 하나만 강조 (AC-125)
+function listenButton(p, hideLine) {
+  if (!SP.supported()) return null;
+  const label = '🔊 해석 전체 듣기';
+  const b = btn(label, () => {
+    if (SP.speaking()) { SP.stop(); return; }
+    const scope = b.closest('.cols, .sheet') || document;
+    const mark = (line) => scope.querySelectorAll('[data-line]').forEach((el) => el.classList.toggle('speaking', Number(el.dataset.line) === line));
+    b.textContent = '■ 멈춤';
+    SP.speakAll(SP.readList(p.explain, hideLine), {
+      onLine: (line) => { mark(line); scope.querySelector(`[data-line="${line}"]`)?.scrollIntoView({ block: 'nearest' }); },
+      onEnd: () => { mark(-1); b.textContent = label; },
+    });
+  }, 'btn ghost small listen');
+  return b;
 }
 
 // ---------- 도움 판 (flows 7장, AC-48~53) ----------
@@ -1325,7 +1362,8 @@ function helpSheet() {
   } else if (rd.helpTab === 'play') {
     pane.append(playPane(p));
   } else if (rd.helpTab === 'all') {
-    pane.append(h('div', { class: 'lines' }, ...p.explain.map((e, i) => h('div', {}, h('span', { class: 'n' }, String(i + 1)), h('span', {}, codeText(e))))));
+    // "전체 풀이"는 가린 줄이 없을 때만 열린다(hideLine === null) → 가린 줄 해석 0번 (AC-124 · 126)
+    pane.append(listenButton(p, hideLine), h('div', { class: 'lines' }, ...p.explain.map((e, i) => h('div', { 'data-line': i }, h('span', { class: 'n' }, String(i + 1)), h('span', {}, codeText(e))))));
   }
   return h('div', { class: 'sheet' },
     h('div', { class: 'tools', role: 'tablist' }, ...tabs.map(([k, label]) => h('button', {

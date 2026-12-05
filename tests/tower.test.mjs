@@ -1,7 +1,7 @@
 // tower.js 시험 — 코드 탑 칸 모양 · 장면 고르기 · 장식 (AC-44a~44t, flows 14장)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cellShape, isHalfRepaired, towerTiers, shapeCounts, sceneFor, cheerFor, updateTower, sanitizeTower, hasBigScene, bigLines, lanternRow, meaningFor, whenText, ENCOURAGE, pickEncourage, SHAPE_NAMES, TIER_NAMES } from '../site/js/tower.js';
+import { cellShape, isHalfRepaired, towerTiers, shapeCounts, sceneFor, cheerFor, updateTower, sanitizeTower, hasBigScene, bigLines, lanternRow, meaningFor, whenText, ENCOURAGE, pickEncourage, SHAPE_NAMES, TIER_NAMES, toGoldLeft, toGoldText } from '../site/js/tower.js';
 
 const rec = (box, extra = {}) => ({ box, status: 'known', history: [{}], ...extra });
 const probs = (spec) => spec.flatMap(([level, n]) => Array.from({ length: n }, (_, i) => ({ id: `p${level}-${i}`, level })));
@@ -154,4 +154,14 @@ test('깨진 탑 기록은 빈 탑으로 바꿔 쓴다 (flows 10장)', () => {
   assert.deepEqual(sanitizeTower('망가짐'), { lantern_count: 0, lantern_days: [], bells: {}, caps: {}, done_at: null });
   const t = sanitizeTower({ lantern_count: -3, lantern_days: ['2026-12-01', 5, 'x'], bells: { 1: 2, 2: 'a' }, caps: { 1: true, 2: 'yes' }, done_at: 7 });
   assert.deepEqual(t, { lantern_count: 1, lantern_days: ['2026-12-01'], bells: { 1: 2 }, caps: { 1: true }, done_at: null });
+});
+
+test('황금 벽돌까지 남은 수: 거친 돌만 4 − 상자, 나머지는 줄 없음 (AC-119 · 120)', () => {
+  assert.equal(toGoldLeft(null), null);                                          // 빈칸
+  assert.equal(toGoldLeft(rec(1)), 3);
+  assert.equal(toGoldLeft(rec(3)), 1);
+  assert.equal(toGoldLeft({ box: 0, status: 'shaky', history: [{}] }), 4);       // 헷갈림으로 처음 놓은 돌
+  assert.equal(toGoldLeft(rec(4)), null);                                        // 이미 황금 벽돌
+  assert.equal(toGoldLeft(rec(2, { mis: { streak: 0 } })), null);                // 금 간 돌은 보수 안내가 따로 있다
+  assert.equal(toGoldText(2), '황금 벽돌까지: 다른 날 확실하게 2번');
 });

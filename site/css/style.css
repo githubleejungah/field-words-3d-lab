@@ -234,16 +234,16 @@ code, .ic, .opt-code, .opt-out, .qcode code, .line-code code, .piece code { font
 .tip { margin: 0; padding: 6px 10px; border-radius: 8px; background: var(--gold-soft); border: 1px solid var(--gold-border); font-size: .9rem; }
 
 /* 코드 탑: 삼층석탑 (flows 14장, ADR-0006 · 0008). 황금 벽돌은 밝은 금색 그라데이션(SVG 안). 움직임 줄이기면 장면 없음(AC-44l) */
-:root { --stone: #a9a297; --stone-rough: #d9d3c9; --stone-line: #7d776d; --empty: #b9b2a8; --ghost: #f1ede8; --brick: #d8a47f; --brick-line: #9c6644; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --stone: #8d877e; --stone-rough: #4a4640; --stone-line: #b5ada2; --empty: #6b655d; --ghost: #262321; --brick: #8a5a3c; --brick-line: #c08a64; } }
-:root[data-theme="dark"] { --stone: #8d877e; --stone-rough: #4a4640; --stone-line: #b5ada2; --empty: #6b655d; --ghost: #262321; --brick: #8a5a3c; --brick-line: #c08a64; }
+:root { --stone: #a9a297; --stone-rough: #d9d3c9; --stone-line: #7d776d; --empty: #b9b2a8; --ghost: #f1ede8; --rough: #f2d58a; --rough-line: #b8902e; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --stone: #8d877e; --stone-rough: #4a4640; --stone-line: #b5ada2; --empty: #6b655d; --ghost: #262321; --rough: #7a6532; --rough-line: #d9b45a; } }
+:root[data-theme="dark"] { --stone: #8d877e; --stone-rough: #4a4640; --stone-line: #b5ada2; --empty: #6b655d; --ghost: #262321; --rough: #7a6532; --rough-line: #d9b45a; }
 .tower { display: block; }
 .tw-solid { fill: var(--stone); stroke: var(--stone-line); stroke-width: 1; }
 .tw-solid.soft { opacity: .75; }
 .tw-ghost { fill: var(--ghost); stroke: var(--empty); stroke-width: 1; stroke-dasharray: 4 3; }
 .tower .tw-ground { fill: var(--border); }
 .tw-empty { fill: var(--ghost); stroke: var(--empty); stroke-width: 1; stroke-dasharray: 3 2; }
-.tw-rough { fill: var(--brick); stroke: var(--brick-line); stroke-width: 1; }   /* 거친 돌 = 흙벽돌 (AC-116, flows 16-1) */
+.tw-rough { fill: var(--rough); stroke: var(--rough-line); stroke-width: 1; }   /* 거친 돌 = 연한 금색, 황금 벽돌(진한 금 그라데이션 · 금 테두리)보다 옅고 광택 없음 (AC-116, Q61) */
 .tw-gold { stroke: #c39320; stroke-width: .8; }                       /* 황금 벽돌 (상자 4~7, ADR-0008) */
 .tw-gilt { stroke: #fff3b8; stroke-width: 2; }                        /* 빛나는 황금 벽돌 (상자 8): 밝은 테두리 */
 .tw-gilt-shine { stroke: #ffffff; stroke-width: 1.6; stroke-linecap: round; opacity: .85; }  /* 흰 사선 광택 1줄 */
@@ -303,7 +303,7 @@ code, .ic, .opt-code, .opt-out, .qcode code, .line-code code, .piece code { font
 .py-stones { display: flex; gap: 6px; }
 .py-stone { width: 32px; height: 32px; border-radius: 2px; border: 1px solid var(--stone-line); background: var(--stone); }
 .py-stone.s-empty { background: var(--ghost); border: 1px dashed var(--empty); }
-.py-stone.s-rough { background: var(--brick); border-color: var(--brick-line); }   /* 석탑과 같은 흙벽돌 (AC-120) */
+.py-stone.s-rough { background: var(--rough); border-color: var(--rough-line); }   /* 석탑과 같은 연한 금색 (AC-120) */
 /* 석탑과 같은 이름 (ADR-0008): 황금 벽돌 = 금색, 빛나는 황금 벽돌 = 금색 + 흰 사선 광택 + 밝은 테두리 */
 .py-stone.s-gold { background: linear-gradient(#fff3b8, #f7d257 45%, #e0ac24); border-color: #c39320; }
 .py-stone.s-gilt { background: linear-gradient(120deg, transparent 38%, rgba(255, 255, 255, .9) 44% 50%, transparent 56%), linear-gradient(#fff3b8, #f7d257 45%, #e0ac24); border: 2px solid #fff3b8; }

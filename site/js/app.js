@@ -1193,7 +1193,7 @@ function towerSvg(tiers, tower, { day, mark = null, big = false, onPick = null, 
       const g = sv('g', { class: `tw-cell ${anim}`, 'aria-label': onPick ? label : null, tabindex: onPick ? 0 : null, role: onPick ? 'button' : null });
       const r = { x: x + 0.6, y: yy + 0.6, width: cw - 1.2, height: ch - 1.2, rx: 1.5 };
       if (cell.shape === 'empty') g.append(sv('rect', { ...r, class: 'tw-empty' }));
-      else if (cell.shape === 'rough') g.append(sv('rect', { ...r, class: 'tw-rough' }));                            // 흙벽돌 색 (AC-116)
+      else if (cell.shape === 'rough') g.append(sv('rect', { ...r, class: 'tw-rough' }));                            // 연한 금색 (AC-116, Q61)
       else if (cell.shape === 'gold') g.append(sv('rect', { ...r, fill: gilt, class: 'tw-gold' }));                     // 황금 벽돌 (AC-44e1)
       else if (cell.shape === 'gilt') g.append(sv('rect', { ...r, fill: gilt, class: 'tw-gilt' }),                   // 빛나는 황금 벽돌: 광택 1줄 + 밝은 테두리 (AC-44e2 · 44f)
         sv('line', { x1: x + cw * 0.2, y1: yy + ch * 0.85, x2: x + cw * 0.55, y2: yy + ch * 0.15, class: 'tw-gilt-shine' }));

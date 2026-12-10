@@ -1307,17 +1307,17 @@ function towerLegendIcon(shape) {
   return svg;
 }
 
-// ---------- 해석 전체 듣기 (flows 16-3, AC-123~129) ----------
+// ---------- 해석 전체 듣기 (flows 16-3, AC-123~130) ----------
 // 음성 합성이 없으면 버튼 0개 (AC-128). 읽는 줄은 같은 화면의 [data-line] 줄 하나만 강조 (AC-125)
-function listenButton(p, hideLine) {
+// lines: 읽을 줄 목록(기본은 해석 explain, "우리말 코드" 칸은 ko — AC-130). 가린 줄(hideLine)은 0번 읽는다 (AC-126)
+function listenButton(p, hideLine, lines = p.explain, label = '🔊 해석 전체 듣기') {
   if (!SP.supported()) return null;
-  const label = '🔊 해석 전체 듣기';
   const b = btn(label, () => {
     if (SP.speaking()) { SP.stop(); return; }
     const scope = b.closest('.cols, .sheet') || document;
     const mark = (line) => scope.querySelectorAll('[data-line]').forEach((el) => el.classList.toggle('speaking', Number(el.dataset.line) === line));
     b.textContent = '■ 멈춤';
-    SP.speakAll(SP.readList(p.explain, hideLine), {
+    SP.speakAll(SP.readList(lines, hideLine), {
       onLine: (line) => { mark(line); scope.querySelector(`[data-line="${line}"]`)?.scrollIntoView({ block: 'nearest' }); },
       onEnd: () => { mark(-1); b.textContent = label; },
     });
@@ -1349,7 +1349,9 @@ function helpSheet() {
     }
     pane.append(faq.childElementCount ? faq : h('p', { class: 'muted' }, '아직 자주 묻는 질문이 없어요.'));
   } else if (rd.helpTab === 'ko') {
-    pane.append(h('div', { class: 'lines' }, ...p.ko.map((k, i) => h('div', {}, h('span', { class: 'n' }, String(i + 1)), h('span', {}, lineText(p.ko, i))))));
+    // 보이는 우리말 코드를 읽는다. 가린 줄(▒▒▒)은 읽지 않는다 (AC-130 · 126)
+    pane.append(listenButton(p, hideLine, p.ko, '🔊 우리말 코드 듣기'),
+      h('div', { class: 'lines' }, ...p.ko.map((k, i) => h('div', { 'data-line': i }, h('span', { class: 'n' }, String(i + 1)), h('span', {}, lineText(p.ko, i))))));
   } else if (rd.helpTab === 'words') {
     const meaning = h('div', { class: 'why' }, h('span', { class: 'muted' }, '낱말을 눌러 보세요.'));
     const chips = h('div', { class: 'chips' });

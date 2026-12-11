@@ -330,3 +330,9 @@ code, .ic, .opt-code, .opt-out, .qcode code, .line-code code, .piece code { font
 @media (prefers-reduced-motion: reduce) { .track.busy .fill { animation: none; width: 100%; opacity: .5; } }
 .consent ul, .about ul { padding-left: 1.2em; line-height: 1.6; }
 .foot { text-align: center; margin: 16px 0 8px; font-size: .9em; }
+
+/* 문제 화면 언어 이름 (AC-133): 등급 칸보다 옅게 */
+.meta .lv.lang { background: transparent; border: 1px solid var(--accent-soft); }
+/* 낱말 계산 예시 (AC-134): 긴 예시도 휴대폰 폭 안에서 줄을 바꾼다 */
+.word-ex { margin-top: 6px; }
+.word-ex code { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.6; }

@@ -21,6 +21,8 @@ const GLOSSARY_URLS = ['/field-words/data/glossary.json', '/field-words/site/dat
 const MORE_STEPS = 5; // 목표를 채운 뒤 "더 하기" (필드워드 app.js와 같은 5)
 const CONF = [['sure', '확실해요'], ['unsure', '헷갈려요'], ['dontknow', '몰라요']];
 const STATUS_KO = { known: '✅ 앎', shaky: '🟡 불안', confused: '🟠 헷갈림', misconception: '🚨 착각', unknown: '⚪ 모름' };
+const STATUS_WORD = (s) => STATUS_KO[s].replace(/^\S+\s/, ''); // 이모지를 뺀 상태 이름 (듣기용)
+const LANG_NAME = { javascript: '자바스크립트', python: '파이썬', typescript: '타입스크립트' }; // 언어 이름 한 표 (문제 화면 AC-133, 실전 읽기)
 const STAGE_KO = { 1: '① 해석 보기', 2: '② 가려 보기', 3: '③ 해석 고르기' };
 
 const state = { problems: [], byId: new Map(), words: {}, glossary: null, round: null, readings: [], reading: null,
@@ -282,7 +284,6 @@ function validationRow(validation, log, day) {
 // 게임 기록과 따로 잰다: 복습 상자 · 하루 단계 · 등급에 넣지 않는다(AC-84). 학습자 화면에 규칙 글은 두지 않는다(AC-71).
 const READ_Q = [['what', '무엇을 하는 코드인가요?'], ['io', '무엇을 받아서 무엇을 내놓나요?'], ['key', '가장 중요한 줄은 몇 번이고, 왜 그런가요?']];
 const MARK_KO = [['hit', '맞힘'], ['partial', '부분'], ['miss', '놓침']];
-const LANG_KO = { typescript: 'TypeScript', javascript: 'JavaScript' };
 
 // 회차 순서 기록 한 줄: "실전 읽기 1회 63% · 2회 70%" (AC-83)
 function readingLine(rec) {
@@ -325,7 +326,7 @@ function renderReading() {
   const st = state.reading;
   const { reading } = st;
   const quit = () => btn('그만두기', () => { state.reading = null; go('#/'); }, 'btn ghost'); // 기록을 남기지 않는다
-  const head = h('div', { class: 'meta' }, h('span', { class: 'lv' }, '실전 읽기'), h('span', {}, LANG_KO[reading.lang] || reading.lang),
+  const head = h('div', { class: 'meta' }, h('span', { class: 'lv' }, '실전 읽기'), h('span', {}, LANG_NAME[reading.lang] || reading.lang),
     st.repeat ? h('span', {}, '다시 읽음') : null);
 
   if (st.phase === 'read') {
@@ -552,7 +553,8 @@ function roundFrame(content, footer = null) {
     ...item.stages.map((s, i) => stageTab(s, i)),
     rd.retry ? h('span', { class: 'tab on', 'aria-current': 'step' }, '다시 풀기') : null,
     btn(rd.helpOpen ? '도움 닫기' : '? 궁금해요', () => { rd.helpOpen = !rd.helpOpen; renderStage(); }, 'btn ghost small help-btn'));
-  const meta = h('div', { class: 'meta' }, h('span', { class: 'lv' }, G.LEVEL_NAMES[p.level]), ...termHead(p));
+  const meta = h('div', { class: 'meta' }, h('span', { class: 'lv' }, G.LEVEL_NAMES[p.level]),
+    LANG_NAME[p.lang] ? h('span', { class: 'lv lang' }, LANG_NAME[p.lang]) : null, ...termHead(p)); // 언어 이름 1개 (AC-133)
   return h('section', { class: 'card' }, meta, rd.locked ? null : inCodeBox(p), ladder, rd.py ? pyStatusLine() : null, rd.helpOpen ? helpSheet() : null, content, footer);
 }
 
@@ -826,14 +828,19 @@ function resultView(result, quizData) {
   const isMask = quizData === rd.p.masks[rd.item.mask].predict;
   const ansLabel = isMask ? `정답 · ${maskLine + 1}번 줄을 가린 코드의 출력` : '정답';
   const good = result.status === 'known' || result.status === 'shaky';
-  const box = h('div', { class: 'res ' + (good ? 'good' : 'warm') }, h('p', { class: 'stat' }, STATUS_KO[result.status]),
+  const stat = h('p', { class: 'stat' }, STATUS_KO[result.status]);
+  const box = h('div', { class: 'res ' + (good ? 'good' : 'warm') }, stat,
     result.cheer ? h('p', { class: 'cheer-line' }, result.cheer) : null); // 응원 1줄 (AC-13f)
+  const whys = []; // 상자에 보이는 풀이 문장, 화면 순서대로 (듣기 AC-132)
   if (result.conf === 'dontknow') {
     box.append(answerLine(correctOpt, ansLabel), h('p', { class: 'why' }, codeText(correctOpt.why)));
+    whys.push(correctOpt.why);
   } else if (result.picked && !result.picked.correct) {
     box.append(h('p', { class: 'why' }, codeText(result.picked.why)), answerLine(correctOpt, ansLabel)); // 고른 보기의 착각 풀이 (AC-13)
+    whys.push(result.picked.why);
   } else if (result.picked) {
     box.append(h('p', { class: 'why' }, codeText(result.picked.why)));
+    whys.push(result.picked.why);
   }
   // 자세히 보기 (AC-13a): 착각이 아닌 틀린 결과(헷갈림 · 모름)에서만. 이미 있는 데이터(정답 이유 · 조각 풀이 · 우리말 풀이)를 펼친다.
   // 처음엔 접어 두고 버튼 하나 뒤에 둔다(Q18). 답한 뒤라 가린 줄을 보여 줘도 된다.
@@ -841,6 +848,10 @@ function resultView(result, quizData) {
   const canDetail = true;
   const whyShown = result.conf === 'dontknow' || (result.picked && result.picked.correct);
   if (canDetail && rd.quiz.detail) box.append(detailView(rd.p, maskLine, correctOpt, !whyShown, isMask ? rd.quiz.follow : null, isMask));
+  // 자세히 보기를 펼쳤으면 그 칸의 풀이도 이어 읽는다(화면에 보이는 글만, AC-132)
+  if (rd.quiz.detail) whys.push(...(whyShown ? [] : [correctOpt.why]), rd.p.explain[maskLine]);
+  const listen = listenTexts(SP.textList(STATUS_WORD(result.status), whys), '🔊 풀이 듣기'); // 결과 상자 듣기 1개 (AC-131)
+  if (listen) stat.after(listen);
   const row = h('div', { class: 'row' });
   if (result.status === 'misconception') {
     // 그날 같은 줄을 맞힐 때까지 다시 (AC-25~28)
@@ -883,6 +894,7 @@ function renderRetry() {
       h('div', { class: 'side' }, codeView(p, { cur: m.line, keys: true })),
       h('div', { class: 'side' },
         h('div', { class: 'box line-note' }, h('span', { class: 'box-t' }, `${m.line + 1}번 줄`),
+          listenTexts(SP.textList(`${m.line + 1}번 줄`, [p.explain[m.line], ...scenes.map((s) => s.note)]), '🔊 풀이 듣기'), // 다시 풀기 풀이 듣기 (AC-131)
           p.pieces && p.pieces[m.line] ? piecesView(p.pieces[m.line]) : null,
           h('p', { class: 'read' }, codeText(p.explain[m.line])), ...scenes.map((s) => h('p', { class: 'muted' }, codeText(s.note)))),
         h('div', { class: 'row' }, btn('다시 풀어 보기 ▶', () => { rt.phase = 'ask'; renderStage(); }), later)))));
@@ -899,10 +911,10 @@ function renderRetry() {
     opts.append(h('button', { type: 'button', class: cls.join(' '), 'aria-label': optLabel(o) + (badge ? ` (${badge.textContent})` : ''), disabled: !!rt.done, onclick: () => retryAnswer(o, options.length) }, withBadge(optionBody(o, true), badge)));
   }
   right.append(opts);
-  if (rt.last && !rt.done) right.append(h('div', { class: 'res warm' }, h('p', { class: 'why' }, codeText(rt.last.why))));
+  if (rt.last && !rt.done) right.append(h('div', { class: 'res warm' }, listenTexts(SP.textList('', [rt.last.why]), '🔊 풀이 듣기'), h('p', { class: 'why' }, codeText(rt.last.why))));
   if (rt.done) {
     if (rt.ran) right.append(compareView(rt.ran.orig, rt.ran.masked, m.line));
-    right.append(h('div', { class: 'res good' }, h('p', { class: 'stat' }, '맞혔어요'), h('p', { class: 'why' }, codeText(rt.done.why)),
+    right.append(h('div', { class: 'res good' }, h('p', { class: 'stat' }, '맞혔어요'), listenTexts(SP.textList('맞혔어요', [rt.done.why]), '🔊 풀이 듣기'), h('p', { class: 'why' }, codeText(rt.done.why)),
       h('div', { class: 'row' }, btn('다음 ▶', () => { rd.retry = null; nextStage(); }))));
   } else {
     right.append(h('div', { class: 'row' }, later));
@@ -1325,6 +1337,17 @@ function listenButton(p, hideLine, lines = p.explain, label = '🔊 해석 전�
   return b;
 }
 
+// 결과 상자처럼 줄 강조 없이 글 목록만 읽는 버튼 (AC-131 · 132). 음성 합성이 없으면 0개 (AC-128)
+function listenTexts(items, label) {
+  if (!SP.supported() || !items.length) return null;
+  const b = btn(label, () => {
+    if (SP.speaking()) { SP.stop(); return; }
+    b.textContent = '■ 멈춤';
+    SP.speakAll(items, { onEnd: () => { b.textContent = label; } });
+  }, 'btn ghost small listen');
+  return b;
+}
+
 // ---------- 도움 판 (flows 7장, AC-48~53) ----------
 // 답하기 전 ② · ③에서는 가린 줄의 풀이 · 우리말 코드 · 질문을 가리고, 바꿔 보기와 전체 풀이를 닫는다(답이 보이지 않게).
 function helpSheet() {
@@ -1361,6 +1384,7 @@ function helpSheet() {
       chips.append(h('button', { type: 'button', class: 'chip', onclick: (e) => {
         chips.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c === e.currentTarget));
         const kids = [h('p', {}, h('b', {}, w), ` — ${info.mean}`)];
+        if (info.ex) kids.push(h('p', { class: 'word-ex' }, h('span', { class: 'muted' }, '예시 '), h('code', {}, info.ex))); // 계산 예시 1줄 (AC-134)
         if (info.term) { // 필드워드 용어 카드 링크 (AC-51)
           const name = termName(info.term) || info.term;
           kids.push(h('a', { href: `${FW_BASE}#/term/${encodeURIComponent(info.term)}`, target: '_blank', rel: 'noopener' }, `필드워드에서 '${name}' 카드 보기`));

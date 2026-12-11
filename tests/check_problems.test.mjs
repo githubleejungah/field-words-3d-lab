@@ -181,6 +181,15 @@ test('words.json에 없는 낱말은 걸린다', async () => {
   assert.ok((await rules(d)).includes('word-unknown'));
 });
 
+test('계산 예시(ex)가 20개보다 적거나 빈 글이면 걸린다 (AC-134 · 135)', async () => {
+  const few = structuredClone(WORDS);
+  for (const v of Object.values(few.words)) delete v.ex;
+  assert.ok((await rules(clone(), few)).includes('word-ex-count'));
+  const empty = structuredClone(WORDS);
+  empty.words['%'].ex = '  ';
+  assert.ok((await rules(clone(), empty)).includes('word-ex-empty'));
+});
+
 test('바꿔 보기 값이 끝나지 않는 코드를 만들면 걸린다', async () => {
   const d = clone();
   const p = assign(d);

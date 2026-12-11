@@ -23,6 +23,7 @@ export const OPTIONS_PER_QUIZ = 4;         // AC-12
 export const LEVEL_MIN = 1;                // A10 등급 1~4
 export const LEVEL_MAX = 4;
 export const PROTOTYPE_PROBLEMS = 40;      // AC-74: 검증 시작 전 40개, 등급마다 10개 (Q54, 옛 값 48). 모자라면 경고만
+export const WORD_EX_MIN = 20;          // AC-135: 계산 예시(ex)가 있는 낱말 수 하한 (Q66, 2026-12-11)
 export const PLAY_VALUE_MAX_CHARS = 20;    // 바꿔 보기 값은 짧은 글자만 (data-model 2-2)
 export const IN_CODE_MAX = 4;              // 이 코드에서 이 용어는: 항목 4개까지 (맨 위 한 칸에 들어가게)
 export const OUT_MAX_LINES = 4;            // ② 보기를 출력 모양으로 보여 주는 최대 줄 수 (넘으면 짧은 설명 글)
@@ -300,6 +301,17 @@ export async function checkProblems(data, words, glossary, opts = {}) {
     state.set(pid, 2);
   };
   for (const p of problems) visit(p.id, []);
+
+  // 낱말 사전의 계산 예시 (AC-134, AC-135): 있으면 빈칸 아닌 글자, 계산 기호와 비교 기호 예시가 20개 이상
+  if (!opts.python) {
+    let withEx = 0;
+    for (const [w, v] of Object.entries(wordTable)) {
+      if (v.ex === undefined) continue;
+      if (typeof v.ex !== 'string' || !v.ex.trim()) err(`words.json:${w}`, 'word-ex-empty', '계산 예시(ex)는 빈칸이 아닌 글자여야 합니다(AC-134).');
+      else withEx += 1;
+    }
+    if (withEx < WORD_EX_MIN) err('words.json', 'word-ex-count', `계산 예시(ex)가 있는 낱말이 ${withEx}개입니다. ${WORD_EX_MIN}개 이상이어야 합니다(AC-135).`);
+  }
 
   // 낱말 사전의 용어 링크 (AC-51)
   if (glossary) for (const [w, v] of Object.entries(wordTable)) {

@@ -17,6 +17,11 @@ export function readList(explain, hideLine = null) {
     .filter((it) => it.line !== hideLine && it.text.length > `${it.line + 1}번 줄. `.length);
 }
 
+// 결과 상자 읽기 (AC-132): 상태 이름 1개 → 풀이 문장을 화면 순서대로. 줄 강조는 없다(line -1)
+export function textList(status, sentences = []) {
+  return [status, ...sentences].map((t) => ({ line: -1, text: plainText(t) })).filter((it) => it.text);
+}
+
 let session = 0;
 let onStop = null;
 
